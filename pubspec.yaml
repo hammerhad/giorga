@@ -1,0 +1,58 @@
+name: giorga
+description: Free-to-play prediction & rewards app
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Firebase
+  firebase_core: ^2.24.2
+  firebase_auth: ^4.16.0
+  cloud_firestore: ^4.14.0
+  cloud_functions: ^4.6.0
+  firebase_remote_config: ^4.3.8
+
+  # State Management
+  flutter_riverpod: ^2.4.9
+  riverpod_annotation: ^2.3.3
+
+  # Game Engine
+  flame: ^1.14.0
+  flame_audio: ^2.1.6
+
+  # Navigation
+  go_router: ^13.0.0
+
+  # Utils
+  freezed_annotation: ^2.4.1
+  json_annotation: ^4.8.1
+  intl: ^0.19.0
+  equatable: ^2.0.5
+  uuid: ^4.2.2
+  crypto: ^3.0.3
+  collection: ^1.18.0
+
+  # UI
+  cached_network_image: ^3.3.0
+  flutter_animate: ^4.3.0
+  shimmer: ^3.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  build_runner: ^2.4.8
+  freezed: ^2.4.6
+  json_serializable: ^6.7.1
+  riverpod_generator: ^2.3.9
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/audio/

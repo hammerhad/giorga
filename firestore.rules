@@ -1,0 +1,122 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+    }
+
+    function isValidUser() {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // Users collection
+    match /users/{userId} {
+      // Anyone authenticated can read user profiles
+      allow read: if isAuthenticated();
+
+      // Users can only create their own profile
+      allow create: if isOwner(userId) &&
+                       request.resource.data.keys().hasAll(['email', 'displayName']) &&
+                       request.resource.data.isAdmin == false &&
+                       request.resource.data.isBanned == false;
+
+      // Users can update own profile (restricted fields)
+      allow update: if isOwner(userId) &&
+                       !request.resource.data.diff(resource.data).affectedKeys()
+                         .hasAny(['isAdmin', 'isBanned', 'createdAt']);
+
+      // Admins can update any user
+      allow update: if isAdmin();
+
+      // No deletes allowed
+      allow delete: if false;
+
+      // User transactions subcollection
+      match /transactions/{transactionId} {
+        allow read: if isOwner(userId);
+        // Only backend can write transactions
+        allow write: if false;
+      }
+    }
+
+    // Matches collection
+    match /matches/{matchId} {
+      allow read: if isAuthenticated();
+      // Only backend/admin can write
+      allow write: if isAdmin();
+    }
+
+    // Active matches for each day
+    match /activeMatches/{dateId} {
+      allow read: if isAuthenticated();
+      // Only admin can select matches
+      allow write: if isAdmin();
+    }
+
+    // Tickets collection
+    match /tickets/{ticketId} {
+      // Users can read their own tickets, admins can read all
+      allow read: if isAuthenticated() &&
+                    (resource.data.userId == request.auth.uid || isAdmin());
+
+      // Ticket creation with validation
+      allow create: if isValidUser() &&
+                       request.resource.data.userId == request.auth.uid &&
+                       request.resource.data.status == 'PENDING' &&
+                       request.resource.data.picks is list &&
+                       request.resource.data.picks.size() <= 10;
+
+      // No user updates/deletes - only backend
+      allow update, delete: if false;
+    }
+
+    // Leaderboards - public read
+    match /leaderboards/{leaderboardId} {
+      allow read: if true;
+      // Only backend can write
+      allow write: if false;
+    }
+
+    // Slot sessions
+    match /slotSessions/{sessionId} {
+      allow read: if isAuthenticated() &&
+                    resource.data.userId == request.auth.uid;
+      // Only backend can write
+      allow write: if false;
+    }
+
+    // Rewards catalog - public read
+    match /rewards/{rewardId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Redemptions
+    match /redemptions/{redemptionId} {
+      allow read: if isAuthenticated() &&
+                    resource.data.userId == request.auth.uid;
+      // Created via batch write from rewards service
+      allow create: if isValidUser() &&
+                       request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // App config - public read
+    match /config/{configId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
